@@ -1,0 +1,9 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+Version=1.0
+Terminal=false
+Type=Application
+Name=Google Keep
+Exec=/opt/google/chrome/google-chrome "--profile-directory=Profile 5" --app-id=eilembjdkfgodjkcjnpgpaenohkicgjd
+Icon=chrome-eilembjdkfgodjkcjnpgpaenohkicgjd-Profile_5
+StartupWMClass=crx_eilembjdkfgodjkcjnpgpaenohkicgjd
