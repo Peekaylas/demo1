@@ -1,0 +1,12 @@
+@font-face {
+    font-family: "Monomakh";
+    src: url(../Monomakh-Regular.ttf);
+}
+
+#center {
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  font-family: Monomakh;
+}
