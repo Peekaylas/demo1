@@ -1,0 +1,173 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT // Optional, if students ever get login access
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum PaymentType {
+  TUITION
+  ACTIVITY
+  UNIFORM
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum SalaryStatus {
+  PENDING
+  PAID
+}
+
+// Auth & Users
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String
+  role         Role      @default(TEACHER)
+  createdAt    DateTime  @default(now())
+  
+  teacher      Teacher?
+}
+
+// Teacher Management
+model Teacher {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name            String
+  email           String?   @unique
+  phone           String?
+  subjectSpecialty String?
+  joinedAt        DateTime  @default(now())
+  
+  classes         Class[]   @relation("ClassTeacher")
+  salaries        Salary[]
+  gradesRecorded  Grade[]
+}
+
+// Financials - Salaries
+model Salary {
+  id          String       @id @default(cuid())
+  teacherId   String
+  teacher     Teacher      @relation(fields: [teacherId], references: [id])
+  
+  amount      Float
+  paymentDate DateTime     @default(now())
+  status      SalaryStatus @default(PENDING)
+  month       String       // e.g., "October 2023"
+}
+
+// Student Management
+model Student {
+  id            String    @id @default(cuid())
+  name          String
+  dateOfBirth   DateTime
+  gender        Gender
+  enrollmentDate DateTime @default(now())
+  
+  // Contact & Personal Info
+  address       String?   // Home Location
+  parentName    String?
+  parentContact String?   // Parental Contact
+  bloodType     String?   // Blood Type
+  
+  enrollments   Enrollment[]
+  grades        Grade[]
+  payments      Payment[]
+}
+
+// Academic Structure
+model Class {
+  id        String   @id @default(cuid())
+  name      String   // e.g., "Grade 10"
+  stream    String   // e.g., "North", "Blue"
+  
+  teacherId String?
+  teacher   Teacher? @relation("ClassTeacher", fields: [teacherId], references: [id])
+  
+  enrollments Enrollment[]
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id])
+  
+  academicYear String // e.g., "2024"
+  
+  @@unique([studentId, classId, academicYear])
+}
+
+model Subject {
+  id    String @id @default(cuid())
+  name  String @unique // e.g., "Mathematics", "English"
+  code  String? // e.g., "MATH101"
+  
+  grades Grade[]
+}
+
+// Grades
+model Grade {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  
+  score     Float
+  term      String   // e.g., "Term 1"
+  
+  recordedById String?
+  recordedBy   Teacher? @relation(fields: [recordedById], references: [id])
+  
+  createdAt DateTime @default(now())
+}
+
+// Financials - Payments (Income)
+model Payment {
+  id          String        @id @default(cuid())
+  studentId   String
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  amount      Float
+  paymentDate DateTime      @default(now())
+  type        PaymentType   @default(TUITION)
+  status      PaymentStatus @default(COMPLETED)
+  reference   String?       // Transaction ID or Receipt No
+  method      PaymentMethod @default(CASH)
+}
+
+enum PaymentMethod {
+  MPESA
+  BANK
+  CASH
+  CHEQUE
+}
